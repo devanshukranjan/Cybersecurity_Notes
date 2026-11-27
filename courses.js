@@ -1,4 +1,4 @@
-﻿/* ------------------------------------------------------------------
+/* ------------------------------------------------------------------
    Single source of truth for the roadmap.
    To fill in a course later, edit its entry: add `summary`,
    `contains` (array) and `study` (array). Pages update automatically.
@@ -4197,151 +4197,229 @@ Content-Length: 98
             <p>Tools like <code>dirb</code>, <code>gobuster</code>, and <code>ffuf</code> use wordlists containing thousands of common endpoint names (such as <code>/admin</code>, <code>/uploads</code>, <code>/backup</code>). They issue automated HTTP requests to each path and inspect the resulting HTTP status code:</p>
             <ul>
               <li><b>200 OK:</b> The resource exists and is accessible.</li>
-              <li><b>301 / 302 Redirect:</b> Resource points to an authentication gateway or internal route.</li>
-              <li><b>401 / 403 Forbidden:</b> Resource exists but requires higher privilege headers.</li>
-              <li><b>404 Not Found:</b> The requested path does not exist.</li>
+              <li><b>301 / 302 Redirect:</b> The path redirects to another location (e.g. login).</li>
+              <li><b>403 Forbidden:</b> The directory exists but permissions are restricted.</li>
+              <li><b>404 Not Found:</b> The page does not exist.</li>
             </ul>
-            <pre><code># Executing a directory brute force with dirb
-dirb http://fakebank.thm /usr/share/wordlists/dirb/common.txt
+            <h3>Running dirb in the Terminal</h3>
+            <pre><code>user@thm-attacker:~$ dirb http://fakebank.thm
+-----------------
+DIRB v2.22    
+By DarkRaider 
+-----------------
+START_TIME: Wed Oct 14 11:20:01
+URL_BASE: http://fakebank.thm/
+WORDLIST_FILES: /usr/share/dirb/wordlists/common.txt
 
-# Discovered sensitive endpoints:
-==> DIRECTORY: http://fakebank.thm/bank-transfer/</code></pre>
+GENERATED WORDS: 4612
+
+---- Scanning URL: http://fakebank.thm/ ----
+==> DIRECTORY: http://fakebank.thm/images/
++ http://fakebank.thm/bank-transfer (CODE:200|SIZE:1542)
+-----------------
+END_TIME: Wed Oct 14 11:20:14
+DOWNLOADED: 4612 - FOUND: 2</code></pre>
             <p><b>Room question:</b></p>
             <ul>
-              <li><i>Which hidden path did the directory scanner find?</i> <b>/bank-transfer</b></li>
+              <li><i>Dirb found one URL, http://fakebank.thm/images. What is the other hidden URL?</i> <b>http://fakebank.thm/bank-transfer</b></li>
             </ul>`},
 
-          {title:"Attack Bank Transfer Endpoint", lab:true, notes:`
-            <p>Visiting the newly discovered <code>/bank-transfer</code> path reveals an unauthenticated internal staff transfer mechanism. Because proper session authentication and access control validations are absent on this endpoint, an attacker can submit wire transfers between any arbitrary accounts.</p>
-            <p>By specifying your own customer account (<code>1245-8811</code>) as the destination and transferring funds from internal reserves, your account balance updates immediately.</p>
-            <div class="callout">
-              <b>Exploitation Success:</b> The application awards your verification flag upon successful unauthorized funds routing!
-            </div>
-            <p><b>Room question:</b></p>
-            <ul>
-              <li><i>What is the flag received after transferring money to your account?</i> <b>BANK-HACKED</b></li>
-            </ul>`}
+          {title:"Attack the Admin Page", lab:true, notes:`
+            <p>Navigating to the discovered <code>http://fakebank.thm/bank-transfer</code> URL reveals an unauthenticated internal fund routing panel. This vulnerability is classified as <b>Broken Access Control (OWASP Top 10 A01)</b>, because sensitive administrative functionality was left exposed without requiring password authentication or role checks.</p>
+            <h3>Executing the Transfer</h3>
+            <p>Inside the transfer form:</p>
+            <ol>
+              <li>Select the target holding account to debit funds from.</li>
+              <li>Enter your personal account number: <code>1245-8811</code>.</li>
+              <li>Set the transfer amount to <code>$2,000</code>.</li>
+              <li>Click <b>Submit Transfer</b>.</li>
+            </ol>
+            <p>The transaction completes immediately, crediting your account and turning your balance positive. A congratulatory notification pops up confirming the objective was achieved.</p>
+            <p class="callout"><b>Room Flag:</b> <code>BANK-HACKED</code></p>`}
          ]},
 
         {name:"Defensive Security Intro", text:"Introducing defensive security and related topics, such as Threat Intelligence, SOC, DFIR, Malware Analysis, and SIEM.",
          icon:"🛡️", level:"easy", time:"20 min",
          tasks:[
-          {title:"Introduction to Defensive Security", notes:`
-            <p><b>Defensive Security</b> (often called Blue Teaming) is the discipline dedicated to shielding an organization's digital assets from cyber threats, detecting unauthorized intruders, and rapidly mitigating security breaches.</p>
-            <p>While offensive teams look for a single chink in the armor, defenders must protect all systems across the organization simultaneously: workstations, cloud clusters, server racks, API gateways, and employees.</p>
+          {title:"Think like a Defender", notes:`
+            <p><b>Defensive Security</b> (commonly known as <b>Blue Teaming</b>) is the operational practice of safeguarding systems, networks, and data from attacks, unauthorized access, and exfiltration.</p>
+            <p>While offensive security identifies vulnerabilities through simulated attacks, defensive security builds, tunes, and operates the protective layers needed to withstand attacks around the clock.</p>
             ${defensivePillarsSVG()}
-            <h3>Core Responsibilities of Defensive Teams</h3>
+            <h3>Core Areas of Defensive Security</h3>
             <ul>
-              <li><b>Prevention:</b> Enforcing firewalls, least-privilege access control, patch management, and security configurations.</li>
-              <li><b>Detection:</b> Continuous telemetry logging, automated threat correlation, and anomaly detection.</li>
-              <li><b>Response:</b> Isolating compromised hosts, terminating malicious command-and-control (C2) beacons, and restoring service.</li>
+              <li><b>Security Operations Center (SOC):</b> 24/7 monitoring and triaging of live alerts across network and endpoints.</li>
+              <li><b>Digital Forensics &amp; Incident Response (DFIR):</b> Investigating breaches, analyzing disk and memory images, and restoring clean operations.</li>
+              <li><b>Malware Analysis:</b> Reverse engineering malicious binaries in sandboxes to understand execution flow and extract Indicators of Compromise (IOCs).</li>
+              <li><b>Threat Intelligence:</b> Tracking threat actors, adversary TTPs, and emerging vulnerabilities.</li>
             </ul>
-            <p><b>Room question:</b></p>
-            <ul>
-              <li><i>Which team role focuses on defending systems and networks against cyber attacks?</i> <b>Blue Team</b></li>
-            </ul>`},
+            <p><b>Key Concept:</b> Which team focuses on defensive security? <b>Blue Team</b></p>`},
 
-          {title:"SOC & Threat Intelligence", notes:`
-            <p>A <b>Security Operations Center (SOC)</b> is the nerve center where security analysts continuously monitor network telemetry, server event logs, and endpoint activities 24/7/365.</p>
-            <p>SOC analysts utilize <b>SIEM</b> (Security Information and Event Management) platforms like Splunk, Elastic, and Microsoft Sentinel to aggregate gigabytes of logs and trigger alarms on suspicious behavior.</p>
-            <h3>Threat Intelligence &amp; Indicators of Compromise</h3>
-            <p>Defenders leverage <b>Threat Intelligence</b> feeds tracking adversary tactics, techniques, and procedures (TTPs) and technical forensic fingerprints known as <b>Indicators of Compromise (IOCs)</b>:</p>
+          {title:"Detect Suspicious Activity", lab:true, notes:`
+            <p>In this scenario, you take on the role of Joe, a Security Operations Center (SOC) analyst monitoring an e-commerce platform.</p>
+            <p>An anomalous spike in HTTP requests triggers an alert on the Web Application Firewall (WAF). Reviewing web server logs reveals a high volume of rapid automated requests originating from an external IP address targeting backend endpoints.</p>
+            <pre><code>2026-10-14 09:14:22 [ALERT] High Request Volume Detected!
+Source IP: 32.122.195.63  |  Country: Unknown  |  Requests/min: 420
+Target: http://store.thm/admin / http://store.thm/backup.zip</code></pre>
+            <p><b>Incident Finding:</b> Attacker IP Address: <b>32.122.195.63</b></p>`},
+
+          {title:"Identify the Attack", lab:true, notes:`
+            <p>Inspecting the telemetry logs from attacker IP <code>32.122.195.63</code> reveals thousands of sequential GET requests querying sensitive non-public directories:</p>
             <ul>
-              <li><b>Hash Signatures:</b> MD5/SHA256 values of known malware binaries.</li>
-              <li><b>Network Indicators:</b> Malicious IP addresses, phishing domains, and bulletproof C2 hosts.</li>
-              <li><b>Host Indicators:</b> Malicious registry persistence keys and scheduled task names.</li>
+              <li><code>/robots.txt</code> (HTTP 200)</li>
+              <li><code>/admin</code> (HTTP 403 Forbidden)</li>
+              <li><code>/login.php</code> (HTTP 200)</li>
+              <li><code>/backup.tar.gz</code> (HTTP 404)</li>
+              <li><code>/config.bak</code> (HTTP 404)</li>
             </ul>
-            <p><b>Room question:</b></p>
-            <ul>
-              <li><i>What does SOC stand for?</i> <b>Security Operations Center</b></li>
-            </ul>`},
+            <p>This reconnaissance activity is known as <b>Directory Brute-Forcing / URL Discovery</b>. The adversary is using automated wordlists to map the web server file hierarchy and look for unlinked files containing credentials or source code.</p>
+            <p><b>Attack Classification:</b> <b>URL Discovery / Directory Brute-Forcing</b></p>`},
 
-          {title:"Digital Forensics & Incident Response", notes:`
-            <p><b>Digital Forensics and Incident Response (DFIR)</b> is the scientific discipline of investigating digital crime scenes, containing active attacks, and preserving admissible digital evidence.</p>
-            <h3>The Order of Volatility</h3>
-            <p>When investigating a compromised machine, investigators preserve data starting from the most fragile, ephemeral stores to the most persistent:</p>
+          {title:"Stop the Attack", lab:true, notes:`
+            <p>To neutralize the threat before the adversary discovers an exploitable administrative vulnerability:</p>
             <ol>
-              <li><b>CPU Registers &amp; Cache:</b> Ephemeral nanosecond states.</li>
-              <li><b>RAM (System Memory):</b> Active network connections, unencrypted passwords, running malware code.</li>
-              <li><b>Network State &amp; Routing Tables:</b> Current socket tables and ARP caches.</li>
-              <li><b>Hard Drives / SSDs:</b> Operating system binaries, file system metadata, event logs.</li>
-              <li><b>Archival Backups:</b> Read-only backup images.</li>
+              <li>Navigate to the Firewall Configuration console.</li>
+              <li>Configure an active block rule targeting attacker IP <code>32.122.195.63</code>.</li>
+              <li>Apply rate-limiting thresholds on the ingress gateway to curb future brute-force spikes.</li>
             </ol>
-            <p><b>Room question:</b></p>
-            <ul>
-              <li><i>What does DFIR stand for?</i> <b>Digital Forensics and Incident Response</b></li>
-            </ul>`},
-
-          {title:"Malware Analysis", notes:`
-            <p><b>Malware Analysis</b> is the process of dissecting suspicious programs (trojans, ransomware, worms, spyware) to comprehend how they execute, communicate, and how to defeat them.</p>
-            <table>
-              <thead>
-                <tr><th>Analysis Method</th><th>Procedure</th><th>Safety Profile</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><b>Static Analysis</b></td>
-                  <td>Inspecting the binary file without executing it. Reading embedded ASCII strings, verifying digital certificates, examining PE header imports, and disassembling machine code in Ghidra or IDA Pro.</td>
-                  <td>Safe; binary does not run.</td>
-                </tr>
-                <tr>
-                  <td><b>Dynamic Analysis</b></td>
-                  <td>Executing the binary inside an isolated, instrumented sandbox (such as Cuckoo or FlareVM) to observe real-time DNS queries, dropped files, spawned child processes, and registry edits.</td>
-                  <td>Requires strict network isolation.</td>
-                </tr>
-              </tbody>
-            </table>
-            <p><b>Room question:</b></p>
-            <ul>
-              <li><i>What is the analysis called where you run the malware in a controlled sandbox?</i> <b>Dynamic Analysis</b></li>
-            </ul>`}
+            <p>Once the rule takes effect, the attacker's TCP connection drops immediately, the server CPU utilization returns to baseline, and the incident resolution flag is revealed.</p>
+            <p class="callout"><b>Room Flag:</b> <code>THM{DEFENSIVE_HERO}</code></p>`}
          ]},
 
         {name:"Search Skills", text:"Learn to efficiently search the Internet and use specialized search engines and technical docs.",
-         icon:"🔍", level:"easy", time:"25 min",
+         icon:"🔍", level:"easy", time:"15 min",
          tasks:[
-          {title:"Google Dorking & Search Operators", notes:`
-            <p>Security practitioners, penetration testers, and OSINT researchers use specialized search queries known as <b>Google Dorks</b> to uncover exposed credentials, unsecured files, and admin panels indexed by search engines.</p>
+          {title:"Introduction", notes:`
+            <p>This room covers popular websites and services used to gather information for a variety of cyber security purposes, both offensive and defensive.</p>
+            <p>Whether hunting down an exploit, researching how a tool functions, or tracking a threat actor, <b>knowing where to search is just as critical as knowing what to search for</b>.</p>
+            <p>Using the Internet and its specialized search engines effectively is an essential core competency for anyone starting their cybersecurity journey.</p>
+            <img src="thm-cs101-1/TryHackMe Search Skills.png" alt="Search Skills Room Introduction">
+            <div class="img-caption">TryHackMe Search Skills — Introduction</div>
+            <p><b>Room question:</b></p>
+            <ul>
+              <li><i>I'm ready to begin!</i> <b>No answer needed</b></li>
+            </ul>`},
+
+          {title:"Shodan (TryScanMe)", lab:true, notes:`
+            <p><b>Shodan</b> is frequently described as a search engine for the <b>Internet of Things (IoT)</b>, but that undersells its capabilities. Shodan continuously scans the entire public IPv4 address space, indexing networking equipment, servers, industrial control systems (ICS/SCADA), traffic cameras, and anything directly connected to the Internet.</p>
+            <p>For instance, searching for <code>apache 2.4.1</code> returns a comprehensive catalog of live servers advertising that specific software version in their HTTP headers, organized by country, autonomous system (ASN), hosting provider, and open port.</p>
+            <p>During penetration tests and vulnerability assessments, this external exposure visibility is invaluable—especially when paired with known CVEs affecting vulnerable software releases.</p>
+            <h3>Shodan Query Filters</h3>
+            <p>Shodan provides targeted search filters to pinpoint specific assets:</p>
             <table>
               <thead>
-                <tr><th>Operator</th><th>Function</th><th>Example</th></tr>
+                <tr><th>Filter</th><th>Description</th><th>Example Query</th></tr>
               </thead>
               <tbody>
-                <tr><td><code>site:</code></td><td>Restrict search to a specific domain or TLD</td><td><code>site:example.com</code></td></tr>
-                <tr><td><code>filetype:</code></td><td>Find specific file extensions (pdf, config, log, env)</td><td><code>filetype:log "password"</code></td></tr>
-                <tr><td><code>intitle:</code></td><td>Search for keywords inside the HTML page title</td><td><code>intitle:"index of /" admin</code></td></tr>
-                <tr><td><code>inurl:</code></td><td>Search for strings inside the URL path</td><td><code>inurl:/admin/login.php</code></td></tr>
-                <tr><td><code>cache:</code></td><td>View Google's cached snapshot of a webpage</td><td><code>cache:example.com</code></td></tr>
+                <tr><td><code>country:</code></td><td>Restricts results to a specific two-letter country code</td><td><code>apache country:IE</code></td></tr>
+                <tr><td><code>port:</code></td><td>Filters results by an active listening port or range</td><td><code>apache port:22</code></td></tr>
+                <tr><td><code>org:</code></td><td>Scopes results to a named organisation or ASN IP owner</td><td><code>org:"Amazon.com"</code></td></tr>
+                <tr><td><code>hostname:</code></td><td>Matches against a specific registered hostname or domain</td><td><code>hostname:fakebank.thm</code></td></tr>
               </tbody>
             </table>
+            <img src="thm-cs101-1/TryHackMe Search Skills (1).png" alt="Shodan TryScanMe Exercise">
+            <div class="img-caption">TryHackMe Search Skills — Shodan (TryScanMe)</div>
+            <h3>Practical Exercise: TryScanMe</h3>
+            <ol>
+              <li>Open the <b>TryScanMe</b> interactive search simulation.</li>
+              <li>Search for <code>apache</code> in the search bar.</li>
+              <li>Examine the first entry in the returned result list.</li>
+              <li>Find the domain name mapped to IP address <code>185.243.115.47</code>.</li>
+            </ol>
             <p><b>Room question:</b></p>
             <ul>
-              <li><i>Which Google search operator restricts results to a specific file extension?</i> <b>filetype:</b></li>
+              <li><i>What domain is associated with the IP address 185.243.115.47 ?</i> <b>tryhackme.thm</b></li>
             </ul>`},
 
-          {title:"Vulnerability Databases & Exploit Resources", notes:`
-            <p>When auditing systems or researching discovered software version numbers, cyber security professionals search specialized vulnerability repositories:</p>
-            <ul>
-              <li><b>CVE (Common Vulnerabilities and Exposures):</b> Standardized identifier dictionary managed by MITRE (e.g. <code>CVE-2024-21413</code>).</li>
-              <li><b>NVD (National Vulnerability Database):</b> NIST database providing CVSS severity scores, affected CPE versions, and patch notes.</li>
-              <li><b>Exploit-DB:</b> Verified public archive of functional proof-of-concept exploits and security whitepapers.</li>
-              <li><b>GitHub / Security Advisories:</b> Source code repositories hosting weaponized zero-days and vendor remediation commits.</li>
-            </ul>
+          {title:"VirusTotal (TryDetectMe)", lab:true, notes:`
+            <p><b>VirusTotal</b> aggregates findings from over <b>70 independent antivirus engines, sandbox analyzers, and website scanners</b> into a single centralized console.</p>
+            <p>Users and security analysts can submit suspicious binary files, URLs, domains, or cryptographic hashes (MD5, SHA-1, SHA-256). VirusTotal queries all integrated detection engines simultaneously to report whether the item has been classified as malicious, clean, or suspicious.</p>
+            <p>While not completely infallible (novel zero-day malware or custom obfuscation may bypass initial signature detection), VirusTotal is an industry-standard blue teaming tool to gauge collective threat consensus, track campaign telemetry, and verify Indicators of Compromise (IOCs).</p>
+            <img src="thm-cs101-1/TryHackMe Search Skills (2).png" alt="VirusTotal TryDetectMe Exercise">
+            <div class="img-caption">TryHackMe Search Skills — VirusTotal (TryDetectMe)</div>
+            <h3>Practical Exercise: TryDetectMe</h3>
+            <ol>
+              <li>Launch the <b>TryDetectMe</b> simulation interface.</li>
+              <li>Search for the suspicious binary <code>invoice_payment.exe</code>.</li>
+              <li>Review the security vendors detection summary at the top of the interface.</li>
+              <li>Observe how many engines flagged the executable as malicious.</li>
+            </ol>
             <p><b>Room question:</b></p>
             <ul>
-              <li><i>What does CVE stand for?</i> <b>Common Vulnerabilities and Exposures</b></li>
+              <li><i>How many security vendors have identified the file as dangerous?</i> <b>52</b></li>
             </ul>`},
 
-          {title:"Reading Technical Documentation & RFCs", notes:`
-            <p>In-depth understanding of technology requires referencing official specifications:</p>
+          {title:"Vulnerability Databases (CVE)", lab:true, notes:`
+            <p>The <b>Common Vulnerabilities and Exposures (CVE)</b> programme serves as the cybersecurity industry's universal dictionary of publicly known vulnerabilities and exposures.</p>
+            <p>Each validated vulnerability receives a standardized identifier following the format <code>CVE-YEAR-NUMBER</code> (for example, <code>CVE-2025-55182</code>, <code>CVE-2026-1337</code>). High-impact flaws often earn widespread nicknames (such as <i>Heartbleed</i>, <i>Log4Shell</i>, and <i>React2Shell</i>).</p>
+            <h3>CVSS (Common Vulnerability Scoring System)</h3>
+            <p>Vulnerabilities are assessed using the <b>CVSS</b> standard on a scale from <b>0.0 to 10.0</b> based on several core metric groups:</p>
             <ul>
-              <li><b>RFC (Request for Comments):</b> Authoritative Internet Engineering Task Force (IETF) standards defining core network protocols (e.g. RFC 793 for TCP, RFC 9110 for HTTP semantics).</li>
-              <li><b>Linux Man Pages:</b> Built-in terminal reference manuals accessed via <code>man &lt;command&gt;</code>.</li>
-              <li><b>Vendor Security Guides:</b> Hardening guidelines from CIS Benchmarks, NIST SP 800-53, and Microsoft Learn.</li>
+              <li><b>Impact:</b> The severity of consequences affecting Confidentiality, Integrity, and Availability.</li>
+              <li><b>Complexity:</b> The technical barrier or preconditions required to execute an exploit.</li>
+              <li><b>Attack Vector / Availability:</b> Whether the flaw is remotely exploitable without authentication or requires physical/local access.</li>
             </ul>
+            <p>Security teams use CVSS ratings to prioritize remediation, applying critical vendor patches to score 9.0–10.0 vulnerabilities first.</p>
+            <p>Repositories such as the <b>National Vulnerability Database (NVD)</b> and <b>Exploit-DB</b> catalog technical specifications alongside <b>Proof-of-Concept (PoC)</b> scripts demonstrating live exploitation.</p>
+            <img src="thm-cs101-1/TryHackMe Search Skills (3).png" alt="Vulnerability Databases CVE Exercise">
+            <div class="img-caption">TryHackMe Search Skills — Vulnerability Databases (CVE)</div>
+            <h3>Practical Exercise: CVE Lookup</h3>
+            <ol>
+              <li>Open TryHackMe's Vulnerability Database practical view.</li>
+              <li>Query the database for identifier <code>CVE-2026-1337</code>.</li>
+              <li>Inspect the vulnerability score card and note the CVSS rating.</li>
+            </ol>
             <p><b>Room question:</b></p>
             <ul>
-              <li><i>What terminal command is used on Linux to view the manual pages of a utility?</i> <b>man</b></li>
+              <li><i>What CVSS (Common Vulnerability Scoring System) classification did the vulnerability get?</i> <b>10</b></li>
+            </ul>`},
+
+          {title:"Technical Documentation (MAN)", lab:true, notes:`
+            <p>When operating cybersecurity tools or troubleshooting unexpected software behavior, <b>official vendor documentation and man pages</b> should always be your first reference point rather than unvetted third-party blog posts.</p>
+            <h3>Linux Manual (MAN) Pages</h3>
+            <p>Linux systems include comprehensive offline reference manuals accessible directly in the terminal via <code>man &lt;command&gt;</code>.</p>
+            <p>For example, running <code>man nc</code> provides the complete specification, syntax flags, proxy protocols, and usage examples for <b>Netcat (nc)</b>:</p>
+            <pre><code>user@thm$ man nc
+NC(1)               General Commands Manual               NC(1)
+
+NAME
+     nc — arbitrary TCP and UDP connections and listens
+
+SYNOPSIS
+     nc [-46CDdFhklNnrStUuvZz] [-I length] [-i interval] [-M ttl]
+        [-m minttl] [-O length] [-P proxy_username] [-p source_port]
+        [-s source] [-T keyword] [-V rtable] [-W recvlimit] [-w timeout]
+        [-X proxy_protocol] [-x proxy_address[:port]] [destination] [port]</code></pre>
+            <img src="thm-cs101-1/TryHackMe Search Skills (4).png" alt="MAN Pages Technical Documentation Exercise">
+            <div class="img-caption">TryHackMe Search Skills — Technical Documentation (MAN)</div>
+            <h3>Practical Exercise: Netcat Manual Examination</h3>
+            <ol>
+              <li>Open the simulated terminal manual page interface.</li>
+              <li>Inspect the man page entry for <code>nc</code> (netcat).</li>
+              <li>Scroll down to the <b>EXAMPLES</b> section at the end of the man page.</li>
+              <li>Find the syntax used to open a TCP socket connection to <code>host.example.com</code> on port <code>42</code>.</li>
+            </ol>
+            <p><b>Room question:</b></p>
+            <ul>
+              <li><i>What is the example command?</i> <b>nc host.example.com 42</b></li>
+            </ul>`},
+
+          {title:"GitHub", lab:true, notes:`
+            <p><b>GitHub</b> is one of the primary platforms where security researchers, ethical hackers, and red teams publish cutting-edge security advisories, vulnerability disclosures, and functional <b>Proof-of-Concept (PoC)</b> exploit code.</p>
+            <p>Searching for specific CVE tags (such as <code>CVE-2026-1337</code>) on GitHub often yields weaponized exploits, automated scanner plugins, and detailed post-mortem technical breakdowns days before mainstream vendor advisories update.</p>
+            <div class="callout">
+              <b>Important Security Rule:</b> Never run unverified exploit code or public PoC scripts directly on a production system or personal computer. Public repositories may contain bugs, incomplete implementations, or deliberately disguised malware/backdoors. Always analyze the source code and execute tests within an isolated sandbox environment.
+            </div>
+            <img src="thm-cs101-1/TryHackMe Search Skills (5).png" alt="GitHub Security Research Exercise">
+            <div class="img-caption">TryHackMe Search Skills — GitHub</div>
+            <h3>Practical Exercise: GitHub PoC Discovery</h3>
+            <ol>
+              <li>Access the simulated GitHub repository hosting research on <code>CVE-2026-1337</code>.</li>
+              <li>Review the repository file structure and the <code>README.md</code> documentation.</li>
+              <li>Identify the Python demonstration script designed to trigger the vulnerability.</li>
+            </ol>
+            <p><b>Room question:</b></p>
+            <ul>
+              <li><i>What is the name of the script in the repository that will demonstrate the vulnerability?</i> <b>exploiter.py</b></li>
             </ul>`}
          ]}
        ]},
